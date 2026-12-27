@@ -2,15 +2,75 @@
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
-public class ClientIMRepository : ICrudRepository<Client>
+public sealed class ClientIMRepository : ICrudRepository<Client>
 {
-    private ICollection<Client> _clients;
+    // Usamos Dictionary por Id en vez de HashSet porque Client no implementa
+    // Equals ni GetHashCode: al hacer Update con HashSet no encontraba el cliente
+    // existente y podía acabar dejando duplicados con el mismo Id.
+    private readonly Dictionary<int, Client> _clients;
+    // Como el repositorio es Singleton, varias peticiones comparten esta instancia,
+    // el lock evita condiciones de carrera al leer o modificar el diccionario.
+    private readonly object _lock = new();
 
     public ClientIMRepository()
     {
-        _clients = new HashSet<Client>()
+        _clients = CreateSeedData();
+    }
+
+    public IEnumerable<Client> GetAll()
+    {
+        lock (_lock)
         {
-            new Client()
+            // Devolvemos una copia para no exponer el diccionario mientras se modifica.
+            return _clients.Values.ToList();
+        }
+    }
+
+    public Client? GetById(params object[] keyValues)
+    {
+        lock (_lock)
+        {
+            if (keyValues.Length == 0 || keyValues[0] is not int id)
+            {
+                return null;
+            }
+
+            return _clients.TryGetValue(id, out var client) ? client : null;
+        }
+    }
+
+    public void Create(Client item)
+    {
+        lock (_lock)
+        {
+            _clients.Add(item.Id, item);
+        }
+    }
+
+    public void Update(Client item)
+    {
+        lock (_lock)
+        {
+            if (_clients.ContainsKey(item.Id))
+            {
+                _clients[item.Id] = item;
+            }
+        }
+    }
+
+    public void Delete(Client item)
+    {
+        lock (_lock)
+        {
+            _clients.Remove(item.Id);
+        }
+    }
+
+    private static Dictionary<int, Client> CreateSeedData()
+    {
+        return new Dictionary<int, Client>
+        {
+            [1] = new Client
             {
                 Id = 1,
                 DocType = "nif",
@@ -21,35 +81,5 @@ public class ClientIMRepository : ICrudRepository<Client>
                 Phone = "668668668"
             }
         };
-    }
-
-    public IEnumerable<Client> GetAll()
-    {
-        // TODO Implement
-        throw new NotImplementedException();
-    }
-
-    public Client? GetById(params object[] keyValues)
-    {
-        return _clients.SingleOrDefault(x => x.Id.Equals(keyValues[0]));
-    }
-
-    public void Create(Client item)
-    {
-        // TODO Implement
-        throw new NotImplementedException();
-    }
-
-    public void Update(Client item)
-    {
-        // TODO Implement
-        throw new NotImplementedException();
-    }
-
-    public void Delete(Client item)
-    {
-        var toDeleteItem = _clients.Single(x => x.Id.Equals(item.Id));
-
-        _clients.Remove(toDeleteItem);
     }
 }
