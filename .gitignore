@@ -1,0 +1,42 @@
+# Directorios de compilación
+bin/
+obj/
+out/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Artefactos de compilación
+*.dll
+*.pdb
+*.exe
+*.cache
+*.log
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+
+# Pruebas y cobertura
+TestResults/
+.coverage
+*.coverage
+*.coveragexml
+coverage/
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# Paquetes y dependencias locales
+packages/
+*.nuget.props
+*.nuget.targets
+artifacts/
