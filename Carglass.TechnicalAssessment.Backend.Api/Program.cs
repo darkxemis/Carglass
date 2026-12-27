@@ -1,7 +1,11 @@
-using Autofac.Extensions.DependencyInjection;
 using Autofac;
+using Autofac.Extensions.DependencyInjection;
+using Carglass.TechnicalAssessment.Backend.Api.Extensions;
+using Carglass.TechnicalAssessment.Backend.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddSerilogLogging();
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -22,6 +26,12 @@ builder.Host.ConfigureContainer<ContainerBuilder>(containerBuilder =>
 });
 
 var app = builder.Build();
+
+// Ponemos el logging primero para medir todas las peticiones, incluidas las que fallan.
+app.UseMiddleware<RequestLoggingMiddleware>();
+
+//TODO: Global exception va aqui
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
