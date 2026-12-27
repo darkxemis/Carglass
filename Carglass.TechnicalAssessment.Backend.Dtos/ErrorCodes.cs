@@ -23,4 +23,11 @@ public static class ErrorCodes
     public const string ClientDocNumAlreadyExists = "ERRORS.CLIENT.DOC_NUM_ALREADY_EXISTS";
     public const string ClientEmailRequired = "ERRORS.CLIENT.EMAIL_REQUIRED";
     public const string ClientEmailInvalid = "ERRORS.CLIENT.EMAIL_INVALID";
+
+    // Productos
+    public const string ProductIdRequired = "ERRORS.PRODUCT.ID_REQUIRED";
+    public const string ProductNotFound = "ERRORS.PRODUCT.NOT_FOUND";
+    public const string ProductAlreadyExists = "ERRORS.PRODUCT.ALREADY_EXISTS";
+    public const string ProductNameRequired = "ERRORS.PRODUCT.NAME_REQUIRED";
+    public const string ProductNameTooLong = "ERRORS.PRODUCT.NAME_TOO_LONG";
 }
