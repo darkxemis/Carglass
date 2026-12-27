@@ -2,7 +2,7 @@
 
 namespace Carglass.TechnicalAssessment.Backend.Dtos;
 
-public class ClientDtoValidator : AbstractValidator<ClientDto>
+public sealed class ClientDtoValidator : AbstractValidator<ClientDto>
 {
     public ClientDtoValidator()
     {

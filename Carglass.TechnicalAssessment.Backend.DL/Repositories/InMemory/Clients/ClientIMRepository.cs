@@ -1,4 +1,5 @@
-﻿using Carglass.TechnicalAssessment.Backend.Entities;
+﻿using Carglass.TechnicalAssessment.Backend.BL.Repositories;
+using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
@@ -26,15 +27,10 @@ public sealed class ClientIMRepository : ICrudRepository<Client>
         }
     }
 
-    public Client? GetById(params object[] keyValues)
+    public Client? GetById(int id)
     {
         lock (_lock)
         {
-            if (keyValues.Length == 0 || keyValues[0] is not int id)
-            {
-                return null;
-            }
-
             return _clients.TryGetValue(id, out var client) ? client : null;
         }
     }

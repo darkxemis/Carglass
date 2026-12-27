@@ -7,7 +7,7 @@ namespace Carglass.TechnicalAssessment.Backend.IntegrationTests.Controllers;
 
 [ApiController]
 [Route("__test/exceptions")]
-public class TestExceptionsController : ControllerBase
+public sealed class TestExceptionsController : ControllerBase
 {
     [HttpGet("unhandled")]
     public IActionResult Unhandled()

@@ -8,4 +8,8 @@ public static class ErrorCodes
 {
     public const string ValidationError = "ERRORS.VALIDATION_ERROR";
     public const string InternalError = "ERRORS.INTERNAL_ERROR";
+
+    // Clientes
+    public const string ClientNotFound = "ERRORS.CLIENT.NOT_FOUND";
+    public const string ClientAlreadyExists = "ERRORS.CLIENT.ALREADY_EXISTS";
 }

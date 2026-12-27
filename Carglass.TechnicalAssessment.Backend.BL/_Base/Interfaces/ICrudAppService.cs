@@ -3,7 +3,7 @@
 public interface ICrudAppService<TDto>
 {
     IEnumerable<TDto> GetAll();
-    TDto GetById(params object[] keyValues);
+    TDto GetById(int id);
 
     void Create(TDto item);
     void Update(TDto item);

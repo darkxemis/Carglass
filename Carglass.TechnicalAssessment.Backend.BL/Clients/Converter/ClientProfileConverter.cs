@@ -4,7 +4,7 @@ using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.BL.Clients.Converter;
 
-public class ClientProfileConverter : Profile
+public sealed class ClientProfileConverter : Profile
 {
     public ClientProfileConverter()
     {

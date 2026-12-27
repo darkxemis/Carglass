@@ -1,4 +1,5 @@
 using Autofac;
+using Carglass.TechnicalAssessment.Backend.BL.Repositories;
 using Carglass.TechnicalAssessment.Backend.DL.Repositories;
 using Carglass.TechnicalAssessment.Backend.Entities;
 using Xunit;

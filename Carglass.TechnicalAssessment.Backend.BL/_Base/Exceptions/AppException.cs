@@ -2,7 +2,7 @@ using Carglass.TechnicalAssessment.Backend.BL.Enums;
 
 namespace Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 
-public class AppException : Exception
+public sealed class AppException : Exception
 {
     public ErrorCategory Category { get; }
 
