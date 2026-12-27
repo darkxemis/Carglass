@@ -30,8 +30,7 @@ var app = builder.Build();
 // Ponemos el logging primero para medir todas las peticiones, incluidas las que fallan.
 app.UseMiddleware<RequestLoggingMiddleware>();
 
-//TODO: Global exception va aqui
-
+app.UseGlobalExceptionHandling();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -45,3 +44,8 @@ app.UseHttpsRedirection()
 
 app.MapControllers();
 app.Run();
+
+// Visible para los tests de integración (WebApplicationFactory<Program>).
+public partial class Program
+{
+}
