@@ -19,7 +19,7 @@ public class DlModuleTests
         var first = container.Resolve<ICrudRepository<Client>>();
         var second = container.Resolve<ICrudRepository<Client>>();
 
-        Assert.IsType<ClientIMRepository>(first);
+        Assert.IsType<InMemoryClientRepository>(first);
         Assert.Same(first, second);
     }
 }

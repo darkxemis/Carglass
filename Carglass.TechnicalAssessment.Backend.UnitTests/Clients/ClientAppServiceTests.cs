@@ -1,7 +1,7 @@
 using AutoMapper;
 using Autofac;
 using Carglass.TechnicalAssessment.Backend.BL;
-using Carglass.TechnicalAssessment.Backend.BL.Clients.Converter;
+using Carglass.TechnicalAssessment.Backend.BL.Clients.Profiles;
 using Carglass.TechnicalAssessment.Backend.BL.Enums;
 using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
 using Carglass.TechnicalAssessment.Backend.Dtos;
@@ -167,7 +167,7 @@ public class ClientAppServiceTests
 
     private static IContainer CreateContainer()
     {
-        var mapper = new MapperConfiguration(cfg => cfg.AddProfile<ClientProfileConverter>()).CreateMapper();
+        var mapper = new MapperConfiguration(cfg => cfg.AddProfile<ClientProfile>()).CreateMapper();
         var builder = new ContainerBuilder();
         builder.RegisterInstance(mapper).As<IMapper>();
         builder.RegisterModule<BlModule>();

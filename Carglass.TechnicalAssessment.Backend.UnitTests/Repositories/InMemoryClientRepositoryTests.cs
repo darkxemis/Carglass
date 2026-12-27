@@ -4,12 +4,12 @@ using Xunit;
 
 namespace Carglass.TechnicalAssessment.Backend.UnitTests.Repositories;
 
-public class ClientIMRepositoryTests
+public class InMemoryClientRepositoryTests
 {
     [Fact]
     public void GetAll_ReturnsSeedData()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         var client = Assert.Single(repository.GetAll());
 
@@ -20,7 +20,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void GetById_ReturnsMatchingClient()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         var client = repository.GetById(1);
 
@@ -31,7 +31,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void GetById_UnknownId_ReturnsNull()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         Assert.Null(repository.GetById(999));
     }
@@ -39,7 +39,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Create_AddsClient()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
         var client = new Client
         {
             Id = 2,
@@ -57,7 +57,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Create_DuplicateId_ThrowsArgumentException()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         Assert.Throws<ArgumentException>(() => repository.Create(new Client { Id = 1 }));
     }
@@ -65,7 +65,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Update_ReplacesExistingClientWithoutDuplicatingId()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
         var updated = new Client
         {
             Id = 1,
@@ -86,7 +86,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Update_UnknownClient_DoesNothing()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         repository.Update(new Client { Id = 999 });
 
@@ -96,7 +96,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Delete_RemovesClientById()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         repository.Delete(new Client { Id = 1 });
 
@@ -107,7 +107,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void Delete_UnknownClient_DoesNothing()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
 
         repository.Delete(new Client { Id = 999 });
 
@@ -117,7 +117,7 @@ public class ClientIMRepositoryTests
     [Fact]
     public void GetAll_ReturnsCopy_SoModifyingResultDoesNotAffectRepository()
     {
-        var repository = new ClientIMRepository();
+        var repository = new InMemoryClientRepository();
         var clients = repository.GetAll().ToList();
 
         clients.Clear();

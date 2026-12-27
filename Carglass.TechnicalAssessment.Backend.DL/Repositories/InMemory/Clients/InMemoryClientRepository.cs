@@ -3,7 +3,7 @@ using Carglass.TechnicalAssessment.Backend.Entities;
 
 namespace Carglass.TechnicalAssessment.Backend.DL.Repositories;
 
-public sealed class ClientIMRepository : ICrudRepository<Client>
+public sealed class InMemoryClientRepository : ICrudRepository<Client>
 {
     // Usamos Dictionary por Id en vez de HashSet porque Client no implementa
     // Equals ni GetHashCode: al hacer Update con HashSet no encontraba el cliente
@@ -13,7 +13,7 @@ public sealed class ClientIMRepository : ICrudRepository<Client>
     // el lock evita condiciones de carrera al leer o modificar el diccionario.
     private readonly object _lock = new();
 
-    public ClientIMRepository()
+    public InMemoryClientRepository()
     {
         _clients = CreateSeedData();
     }

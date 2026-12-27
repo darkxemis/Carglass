@@ -10,71 +10,71 @@ namespace Carglass.TechnicalAssessment.Backend.BL;
 
 internal sealed class ClientAppService : IClientAppService
 {
-    private readonly ICrudRepository<Client> theData;
-    private readonly IMapper magicalClassChanger;
-    private readonly IValidator<ClientDto> allIsCorrectHere;
+    private readonly ICrudRepository<Client> _clientRepository;
+    private readonly IMapper _mapper;
+    private readonly IValidator<ClientDto> _validator;
 
     public ClientAppService(
-        ICrudRepository<Client> theData,
-        IMapper magicalClassChanger,
-        IValidator<ClientDto> allIsCorrectHere)
+        ICrudRepository<Client> clientRepository,
+        IMapper mapper,
+        IValidator<ClientDto> validator)
     {
-        this.theData = theData;
-        this.magicalClassChanger = magicalClassChanger;
-        this.allIsCorrectHere = allIsCorrectHere;
+        _clientRepository = clientRepository;
+        _mapper = mapper;
+        _validator = validator;
     }
 
     public IEnumerable<ClientDto> GetAll()
     {
-        var moneySpenders = theData.GetAll();
-        return magicalClassChanger.Map<IEnumerable<ClientDto>>(moneySpenders);
+        var clients = _clientRepository.GetAll();
+        return _mapper.Map<IEnumerable<ClientDto>>(clients);
     }
 
     public ClientDto GetById(int id)
     {
-        var theOne = theData.GetById(id)
+        var client = _clientRepository.GetById(id)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
 
-        return magicalClassChanger.Map<ClientDto>(theOne);
+        return _mapper.Map<ClientDto>(client);
     }
 
-    public void Create(ClientDto newMoney)
+    public void Create(ClientDto item)
     {
-        if (null != theData.GetById(newMoney.Id))
+        if (_clientRepository.GetById(item.Id) is not null)
         {
             throw new AppException(ErrorCategory.Conflict, ErrorCodes.ClientAlreadyExists, "Ya existe un cliente con este Id");
         }
 
-        ValidateDto(newMoney);
+        ValidateDto(item);
 
-        var entity = magicalClassChanger.Map<Client>(newMoney);
-        theData.Create(entity);
+        var entity = _mapper.Map<Client>(item);
+        _clientRepository.Create(entity);
     }
 
-    public void Update(ClientDto aBitOfMakeup)
+    public void Update(ClientDto item)
     {
-        if (null == theData.GetById(aBitOfMakeup.Id))
+        if (_clientRepository.GetById(item.Id) is null)
         {
             throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
         }
 
-        ValidateDto(aBitOfMakeup);
+        ValidateDto(item);
 
-        var entity = magicalClassChanger.Map<Client>(aBitOfMakeup);
-        theData.Update(entity);
+        var entity = _mapper.Map<Client>(item);
+        _clientRepository.Update(entity);
     }
 
-    public void Delete(ClientDto byebyee)
+    public void Delete(ClientDto item)
     {
-        var existing = theData.GetById(byebyee.Id)
+        var existing = _clientRepository.GetById(item.Id)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
 
-        theData.Delete(existing);
+        _clientRepository.Delete(existing);
     }
 
     private void ValidateDto(ClientDto item)
     {
-        var validationResult = allIsCorrectHere.Validate(item);
+        var validationResult = _validator.Validate(item);
         if (!validationResult.IsValid)
         {
             throw validationResult.ToAppException(
