@@ -46,6 +46,7 @@ internal sealed class ClientAppService : IClientAppService
         }
 
         ValidateDto(item);
+        EnsureDocNumIsUnique(item);
 
         var entity = _mapper.Map<Client>(item);
         _clientRepository.Create(entity);
@@ -59,6 +60,7 @@ internal sealed class ClientAppService : IClientAppService
         }
 
         ValidateDto(item);
+        EnsureDocNumIsUnique(item, item.Id);
 
         var entity = _mapper.Map<Client>(item);
         _clientRepository.Update(entity);
@@ -70,6 +72,21 @@ internal sealed class ClientAppService : IClientAppService
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
 
         _clientRepository.Delete(existing);
+    }
+
+    private void EnsureDocNumIsUnique(ClientDto item, int? excludedClientId = null)
+    {
+        var isDuplicate = _clientRepository.GetAll().Any(other =>
+            (!excludedClientId.HasValue || other.Id != excludedClientId.Value)
+            && string.Equals(other.DocNum, item.DocNum, StringComparison.OrdinalIgnoreCase));
+
+        if (isDuplicate)
+        {
+            throw new AppException(
+                ErrorCategory.Conflict,
+                ErrorCodes.ClientDocNumAlreadyExists,
+                "Ya existe un cliente con este número de documento");
+        }
     }
 
     private void ValidateDto(ClientDto item)

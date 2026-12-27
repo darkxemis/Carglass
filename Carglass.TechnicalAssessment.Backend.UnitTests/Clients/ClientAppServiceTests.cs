@@ -77,13 +77,29 @@ public class ClientAppServiceTests
         Assert.Equal(ErrorCodes.ClientAlreadyExists, exception.Code);
     }
 
+    [Theory]
+    [InlineData("11223344E")]
+    [InlineData("11223344e")]
+    public void Create_DuplicateDocNum_ThrowsConflict(string docNum)
+    {
+        using var container = CreateContainer();
+        var service = container.Resolve<IClientAppService>();
+        var client = CreateValidDto(2);
+        client.DocNum = docNum;
+
+        var exception = Assert.Throws<AppException>(() => service.Create(client));
+
+        Assert.Equal(ErrorCategory.Conflict, exception.Category);
+        Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, exception.Code);
+    }
+
     [Fact]
     public void Create_InvalidClient_ThrowsValidationWithFieldErrors()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(2);
-        client.DocType = string.Empty;
+        client.DocType = default;
         client.Email = "no-es-un-email";
 
         var exception = Assert.Throws<AppException>(() => service.Create(client));
@@ -91,8 +107,8 @@ public class ClientAppServiceTests
         Assert.Equal(ErrorCategory.Validation, exception.Category);
         Assert.Equal(ErrorCodes.ValidationError, exception.Code);
         Assert.NotNull(exception.Errors);
-        Assert.Equal(ErrorCodes.ValidationError, Assert.Single(exception.Errors!["docType"]));
-        Assert.Equal(ErrorCodes.ValidationError, Assert.Single(exception.Errors!["email"]));
+        Assert.Equal(ErrorCodes.ClientDocTypeInvalid, Assert.Single(exception.Errors!["docType"]));
+        Assert.Equal(ErrorCodes.ClientEmailInvalid, Assert.Single(exception.Errors!["email"]));
     }
 
     [Fact]
@@ -109,6 +125,38 @@ public class ClientAppServiceTests
         var updated = service.GetById(1);
         Assert.Equal("actualizado@sample.com", updated.Email);
         Assert.Equal("Actualizado", updated.GivenName);
+    }
+
+    [Fact]
+    public void Update_DocNumUsedByAnotherClient_ThrowsConflict()
+    {
+        using var container = CreateContainer();
+        var service = container.Resolve<IClientAppService>();
+        var client = CreateValidDto(2);
+        client.DocNum = "98765432M";
+        service.Create(client);
+
+        client = CreateValidDto(2);
+        client.DocNum = "11223344E";
+
+        var exception = Assert.Throws<AppException>(() => service.Update(client));
+
+        Assert.Equal(ErrorCategory.Conflict, exception.Category);
+        Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, exception.Code);
+    }
+
+    [Fact]
+    public void Update_KeepingOwnDocNum_Succeeds()
+    {
+        using var container = CreateContainer();
+        var service = container.Resolve<IClientAppService>();
+        var client = CreateValidDto(1);
+        client.DocNum = "11223344E";
+        client.Email = "actualizado@sample.com";
+
+        service.Update(client);
+
+        Assert.Equal("actualizado@sample.com", service.GetById(1).Email);
     }
 
     [Fact]
@@ -181,7 +229,7 @@ public class ClientAppServiceTests
         return new ClientDto
         {
             Id = id,
-            DocType = "nif",
+            DocType = DocType.nif,
             DocNum = "12345678Z",
             Email = "cliente2@sample.com",
             GivenName = "Cliente",

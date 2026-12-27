@@ -2,6 +2,8 @@ using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Carglass.TechnicalAssessment.Backend.Api.Extensions;
 using Carglass.TechnicalAssessment.Backend.Api.Middleware;
+using Carglass.TechnicalAssessment.Backend.Dtos;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,10 +11,36 @@ builder.AddSerilogLogging();
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.ConfigureApiBehavior();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services
     .AddEndpointsApiExplorer()
-    .AddSwaggerGen()
+    .AddSwaggerGen(options =>
+    {
+        options.SwaggerDoc("v1", new OpenApiInfo
+        {
+            Title = "Carglass Technical Assessment API",
+            Version = "v1",
+            Description = "API de gestión de clientes."
+        });
+
+        options.SupportNonNullableReferenceTypes();
+
+        var xmlFiles = new[]
+        {
+            $"{typeof(Program).Assembly.GetName().Name}.xml",
+            $"{typeof(ClientDto).Assembly.GetName().Name}.xml"
+        };
+
+        foreach (var xmlFile in xmlFiles)
+        {
+            var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+            if (File.Exists(xmlPath))
+            {
+                options.IncludeXmlComments(xmlPath);
+            }
+        }
+    })
     .AddAutoMapper(typeof(Carglass.TechnicalAssessment.Backend.BL.Module).Assembly);
 
 // Use and configure Autofac

@@ -16,17 +16,17 @@ public class ClientDtoValidatorTests
     }
 
     [Theory]
-    [InlineData(0, "nif", "11223344E", "cliente@sample.com", "Id")]
-    [InlineData(1, "", "11223344E", "cliente@sample.com", "DocType")]
-    [InlineData(1, "nif", "", "cliente@sample.com", "DocNum")]
-    [InlineData(1, "nif", "11223344E", "", "Email")]
-    [InlineData(1, "nif", "11223344E", "no-es-un-email", "Email")]
-    public void Validate_InvalidField_Fails(
+    [InlineData(0, DocType.nif, "11223344E", "cliente@sample.com", "Id", ErrorCodes.ClientIdRequired)]
+    [InlineData(1, DocType.nif, "", "cliente@sample.com", "DocNum", ErrorCodes.ClientDocNumRequired)]
+    [InlineData(1, DocType.nif, "11223344E", "", "Email", ErrorCodes.ClientEmailRequired)]
+    [InlineData(1, DocType.nif, "11223344E", "no-es-un-email", "Email", ErrorCodes.ClientEmailInvalid)]
+    public void Validate_InvalidField_FailsWithErrorCode(
         int id,
-        string docType,
+        DocType docType,
         string docNum,
         string email,
-        string expectedProperty)
+        string expectedProperty,
+        string expectedErrorCode)
     {
         var client = CreateValidDto();
         client.Id = id;
@@ -37,21 +37,80 @@ public class ClientDtoValidatorTests
         var result = _validator.Validate(client);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, x => x.PropertyName == expectedProperty);
+        Assert.Contains(result.Errors, x =>
+            x.PropertyName == expectedProperty && x.ErrorCode == expectedErrorCode);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public void Validate_InvalidDocType_FailsWithErrorCode(int docType)
+    {
+        var client = CreateValidDto();
+        client.DocType = (DocType)docType;
+
+        var result = _validator.Validate(client);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, x =>
+            x.PropertyName == "DocType" && x.ErrorCode == ErrorCodes.ClientDocTypeInvalid);
     }
 
     [Fact]
-    public void Validate_TooLongDocTypeAndDocNum_Fail()
+    public void Validate_TooLongDocNum_FailsWithErrorCode()
     {
         var client = CreateValidDto();
-        client.DocType = new string('a', 26);
         client.DocNum = new string('1', 13);
 
         var result = _validator.Validate(client);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, x => x.PropertyName == "DocType");
-        Assert.Contains(result.Errors, x => x.PropertyName == "DocNum");
+        Assert.Contains(result.Errors, x =>
+            x.PropertyName == "DocNum" && x.ErrorCode == ErrorCodes.ClientDocNumTooLong);
+    }
+
+    [Theory]
+    [InlineData("1234")]
+    [InlineData("1234567A")]
+    [InlineData("123456789A")]
+    [InlineData("12345678")]
+    [InlineData("12345678A1")]
+    public void Validate_InvalidNif_FailsWithNifErrorCode(string docNum)
+    {
+        var client = CreateValidDto();
+        client.DocNum = docNum;
+
+        var result = _validator.Validate(client);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.ClientDocNumInvalidNif);
+    }
+
+    [Theory]
+    [InlineData(DocType.nie)]
+    [InlineData(DocType.cif)]
+    public void Validate_NonNifDocType_DoesNotApplyNifFormat(DocType docType)
+    {
+        var client = CreateValidDto();
+        client.DocType = docType;
+        client.DocNum = "X1234";
+
+        var result = _validator.Validate(client);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void Validate_NifWithEmptyDocNum_ReturnsRequiredError()
+    {
+        var client = CreateValidDto();
+        client.DocNum = string.Empty;
+
+        var result = _validator.Validate(client);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.ClientDocNumRequired);
+        Assert.DoesNotContain(result.Errors, x => x.ErrorCode == ErrorCodes.ClientDocNumInvalidNif);
     }
 
     private static ClientDto CreateValidDto()
@@ -59,7 +118,7 @@ public class ClientDtoValidatorTests
         return new ClientDto
         {
             Id = 100,
-            DocType = "nif",
+            DocType = DocType.nif,
             DocNum = "11223344E",
             Email = "valido@sample.com",
             GivenName = "Valido",

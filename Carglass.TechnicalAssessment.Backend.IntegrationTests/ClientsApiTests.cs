@@ -88,7 +88,7 @@ public class ClientsApiTests
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
         var dto = CreateValidDto(20002);
-        dto.DocType = string.Empty;
+        dto.DocType = default;
         dto.Email = "no-es-un-email";
 
         var response = await client.PostAsJsonAsync("/clients", dto);
@@ -98,11 +98,119 @@ public class ClientsApiTests
         Assert.Equal(ErrorCodes.ValidationError, json.RootElement.GetProperty("code").GetString());
         var errors = json.RootElement.GetProperty("errors");
         Assert.Equal(
-            ErrorCodes.ValidationError,
+            ErrorCodes.ClientDocTypeInvalid,
             Assert.Single(errors.GetProperty("docType").EnumerateArray()).GetString());
         Assert.Equal(
-            ErrorCodes.ValidationError,
+            ErrorCodes.ClientEmailInvalid,
             Assert.Single(errors.GetProperty("email").EnumerateArray()).GetString());
+    }
+
+    [Fact]
+    public async Task Create_DuplicateDocNum_ReturnsConflictWithErrorCode()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var dto = CreateValidDto(20002);
+        dto.DocNum = "11223344E";
+
+        var response = await client.PostAsJsonAsync("/clients", dto);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, await ReadErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Update_DocNumUsedByAnotherClient_ReturnsConflictWithErrorCode()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var dto = CreateValidDto(20004);
+        dto.DocNum = "33445566G";
+        var createResponse = await client.PostAsJsonAsync("/clients", dto);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var updateDto = CreateValidDto(20004);
+        updateDto.DocNum = "11223344E";
+
+        var response = await client.PutAsJsonAsync("/clients", updateDto);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, await ReadErrorCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Create_InvalidDocTypeString_ReturnsValidationProblemWithAllowedValues()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var content = new StringContent(
+            "{\"id\":20005,\"docType\":\"otro\",\"docNum\":\"22334455F\",\"email\":\"cliente@sample.com\"}",
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        var response = await client.PostAsync("/clients", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ValidationError, json.RootElement.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId").GetString()));
+        Assert.Contains("nif, nie, cif", json.RootElement.GetProperty("detail").GetString());
+        var errors = json.RootElement.GetProperty("errors");
+        Assert.Equal(
+            ErrorCodes.ClientDocTypeInvalid,
+            Assert.Single(errors.GetProperty("docType").EnumerateArray()).GetString());
+    }
+
+    [Fact]
+    public async Task Create_MalformedJson_ReturnsValidationProblemWithErrorCode()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var content = new StringContent("{ \"id\": ", System.Text.Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync("/clients", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ValidationError, json.RootElement.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("detail").GetString()));
+        Assert.True(json.RootElement.GetProperty("errors").EnumerateObject().Any());
+    }
+
+    [Fact]
+    public async Task Create_InvalidNif_ReturnsValidationProblemWithNifFieldError()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var dto = CreateValidDto(20002);
+        dto.DocNum = "1234";
+
+        var response = await client.PostAsJsonAsync("/clients", dto);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ValidationError, json.RootElement.GetProperty("code").GetString());
+        var errors = json.RootElement.GetProperty("errors");
+        Assert.Equal(
+            ErrorCodes.ClientDocNumInvalidNif,
+            Assert.Single(errors.GetProperty("docNum").EnumerateArray()).GetString());
+    }
+
+    [Fact]
+    public async Task Create_NonNifDocType_DoesNotApplyNifFormat()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+        var dto = CreateValidDto(20003);
+        dto.DocType = DocType.nie;
+        dto.DocNum = "X1234567L";
+
+        var response = await client.PostAsJsonAsync("/clients", dto);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]
@@ -132,7 +240,7 @@ public class ClientsApiTests
         Assert.Equal(ErrorCodes.ValidationError, json.RootElement.GetProperty("code").GetString());
         var errors = json.RootElement.GetProperty("errors");
         Assert.Equal(
-            ErrorCodes.ValidationError,
+            ErrorCodes.ClientEmailInvalid,
             Assert.Single(errors.GetProperty("email").EnumerateArray()).GetString());
     }
 
@@ -157,7 +265,7 @@ public class ClientsApiTests
         return new ClientDto
         {
             Id = id,
-            DocType = "nif",
+            DocType = DocType.nif,
             DocNum = "22334455F",
             Email = "cliente@sample.com",
             GivenName = "Cliente",
