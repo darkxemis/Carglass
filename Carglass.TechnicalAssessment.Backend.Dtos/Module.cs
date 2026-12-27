@@ -13,6 +13,11 @@ public sealed class Module : Autofac.Module
 
     private static void RegisterValidators(ContainerBuilder builder)
     {
-        builder.RegisterType<ClientDtoValidator>().As<IValidator<ClientDto>>();
+        // Cualquier clase *Validator del proyecto se registra como IValidator<T>.
+        // Así no hay que tocar este módulo al añadir validadores nuevos.
+        builder.RegisterAssemblyTypes(Assembly.GetExecutingAssembly())
+            .Where(x => !x.IsAbstract && !x.IsInterface && x.Name.EndsWith("Validator"))
+            .AsClosedTypesOf(typeof(IValidator<>))
+            .InstancePerDependency();
     }
 }
