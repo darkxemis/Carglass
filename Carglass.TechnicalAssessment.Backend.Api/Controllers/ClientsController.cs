@@ -15,7 +15,7 @@ public sealed class ClientsController : ControllerBase
 
     public ClientsController(IClientAppService clientAppService)
     {
-        this._clientAppService = clientAppService;
+        _clientAppService = clientAppService;
     }
 
     /// <summary>

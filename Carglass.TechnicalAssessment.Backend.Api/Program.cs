@@ -21,7 +21,7 @@ builder.Services
         {
             Title = "Carglass Technical Assessment API",
             Version = "v1",
-            Description = "API de gestión de clientes."
+            Description = "API de gestión de clientes y productos."
         });
 
         options.SupportNonNullableReferenceTypes();

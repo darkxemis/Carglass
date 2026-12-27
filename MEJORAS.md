@@ -25,7 +25,7 @@ He mantenido la arquitectura por capas que ya traía el esqueleto (Api, BL, DL, 
 
 4. **Interfaces CRUD genéricas.** `ICrudRepository<T>` e `ICrudAppService<TDto>` están bien para esta prueba, pero con más entidades usaría interfaces más específicas (`IClientRepository`, `IProductRepository`) y métodos con nombre de negocio.
 
-5. **Validadores en Dtos.** Las reglas de formato encajan ahí, pero las reglas de negocio (NIF, duplicados) podrían vivir en BL o en el dominio. Además, como `ClientDto` y `Client` tienen las mismas propiedades, AutoMapper apenas hace nada; se podría quitar o sustituir por métodos de conversión explícitos.
+5. **Validadores en Dtos.** Las reglas de formato encajan ahí, pero las reglas de negocio como la del NIF podrían vivir en BL o en el dominio (la de duplicados ya está en los servicios de BL). Además, como `ClientDto` y `Client` tienen las mismas propiedades, AutoMapper apenas hace nada; se podría quitar o sustituir por métodos de conversión explícitos.
 
 6. **Endpoints solo con body.** `PUT` y `DELETE` reciben el DTO en el body, tal y como venía en el esqueleto. Mantendría las rutas originales por compatibilidad, pero añadiría también `PUT /clients/{id}`, `DELETE /clients/{id}`, `PUT /products/{id}` y `DELETE /products/{id}`, que son más cómodas y encajan mejor con REST.
 
