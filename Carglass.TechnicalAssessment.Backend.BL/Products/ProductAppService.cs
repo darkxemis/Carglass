@@ -24,57 +24,57 @@ internal sealed class ProductAppService : IProductAppService
         _validator = validator;
     }
 
-    public IEnumerable<ProductDto> GetAll()
+    public async Task<IEnumerable<ProductDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var products = _productRepository.GetAll();
+        var products = await _productRepository.GetAllAsync(cancellationToken);
         return _mapper.Map<IEnumerable<ProductDto>>(products);
     }
 
-    public ProductDto GetById(int id)
+    public async Task<ProductDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var product = _productRepository.GetById(id)
+        var product = await _productRepository.GetByIdAsync(id, cancellationToken)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ProductNotFound, "No existe ningún producto con este Id");
 
         return _mapper.Map<ProductDto>(product);
     }
 
-    public void Create(ProductDto item)
+    public async Task CreateAsync(ProductDto item, CancellationToken cancellationToken = default)
     {
-        if (_productRepository.GetById(item.Id) is not null)
+        if (await _productRepository.GetByIdAsync(item.Id, cancellationToken) is not null)
         {
             throw new AppException(ErrorCategory.Conflict, ErrorCodes.ProductAlreadyExists, "Ya existe un producto con este Id");
         }
 
-        ValidateDto(item);
+        await ValidateDtoAsync(item, cancellationToken);
 
         var entity = _mapper.Map<Product>(item);
-        _productRepository.Create(entity);
+        await _productRepository.CreateAsync(entity, cancellationToken);
     }
 
-    public void Update(ProductDto item)
+    public async Task UpdateAsync(ProductDto item, CancellationToken cancellationToken = default)
     {
-        if (_productRepository.GetById(item.Id) is null)
+        if (await _productRepository.GetByIdAsync(item.Id, cancellationToken) is null)
         {
             throw new AppException(ErrorCategory.NotFound, ErrorCodes.ProductNotFound, "No existe ningún producto con este Id");
         }
 
-        ValidateDto(item);
+        await ValidateDtoAsync(item, cancellationToken);
 
         var entity = _mapper.Map<Product>(item);
-        _productRepository.Update(entity);
+        await _productRepository.UpdateAsync(entity, cancellationToken);
     }
 
-    public void Delete(ProductDto item)
+    public async Task DeleteAsync(ProductDto item, CancellationToken cancellationToken = default)
     {
-        var existing = _productRepository.GetById(item.Id)
+        var existing = await _productRepository.GetByIdAsync(item.Id, cancellationToken)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ProductNotFound, "No existe ningún producto con este Id");
 
-        _productRepository.Delete(existing);
+        await _productRepository.DeleteAsync(existing, cancellationToken);
     }
 
-    private void ValidateDto(ProductDto item)
+    private async Task ValidateDtoAsync(ProductDto item, CancellationToken cancellationToken)
     {
-        var validationResult = _validator.Validate(item);
+        var validationResult = await _validator.ValidateAsync(item, cancellationToken);
         if (!validationResult.IsValid)
         {
             throw validationResult.ToAppException(

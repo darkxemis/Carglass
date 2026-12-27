@@ -15,32 +15,43 @@ public sealed class InMemoryProductRepository : ICrudRepository<Product>
         _products = CreateSeedData();
     }
 
-    public IEnumerable<Product> GetAll()
+    public Task<IEnumerable<Product>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
-            return _products.Values.ToList();
+            return Task.FromResult<IEnumerable<Product>>(_products.Values.ToList());
         }
     }
 
-    public Product? GetById(int id)
+    public Task<Product?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
-            return _products.TryGetValue(id, out var product) ? product : null;
+            var product = _products.TryGetValue(id, out var found) ? found : null;
+            return Task.FromResult(product);
         }
     }
 
-    public void Create(Product item)
+    public Task CreateAsync(Product item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             _products.Add(item.Id, item);
         }
+
+        return Task.CompletedTask;
     }
 
-    public void Update(Product item)
+    public Task UpdateAsync(Product item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             if (_products.ContainsKey(item.Id))
@@ -48,14 +59,20 @@ public sealed class InMemoryProductRepository : ICrudRepository<Product>
                 _products[item.Id] = item;
             }
         }
+
+        return Task.CompletedTask;
     }
 
-    public void Delete(Product item)
+    public Task DeleteAsync(Product item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             _products.Remove(item.Id);
         }
+
+        return Task.CompletedTask;
     }
 
     private static Dictionary<int, Product> CreateSeedData()

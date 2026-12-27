@@ -24,59 +24,63 @@ internal sealed class ClientAppService : IClientAppService
         _validator = validator;
     }
 
-    public IEnumerable<ClientDto> GetAll()
+    public async Task<IEnumerable<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var clients = _clientRepository.GetAll();
+        var clients = await _clientRepository.GetAllAsync(cancellationToken);
         return _mapper.Map<IEnumerable<ClientDto>>(clients);
     }
 
-    public ClientDto GetById(int id)
+    public async Task<ClientDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var client = _clientRepository.GetById(id)
+        var client = await _clientRepository.GetByIdAsync(id, cancellationToken)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
 
         return _mapper.Map<ClientDto>(client);
     }
 
-    public void Create(ClientDto item)
+    public async Task CreateAsync(ClientDto item, CancellationToken cancellationToken = default)
     {
-        if (_clientRepository.GetById(item.Id) is not null)
+        if (await _clientRepository.GetByIdAsync(item.Id, cancellationToken) is not null)
         {
             throw new AppException(ErrorCategory.Conflict, ErrorCodes.ClientAlreadyExists, "Ya existe un cliente con este Id");
         }
 
-        ValidateDto(item);
-        EnsureDocNumIsUnique(item);
+        await ValidateDtoAsync(item, cancellationToken);
+        await EnsureDocNumIsUniqueAsync(item, cancellationToken: cancellationToken);
 
         var entity = _mapper.Map<Client>(item);
-        _clientRepository.Create(entity);
+        await _clientRepository.CreateAsync(entity, cancellationToken);
     }
 
-    public void Update(ClientDto item)
+    public async Task UpdateAsync(ClientDto item, CancellationToken cancellationToken = default)
     {
-        if (_clientRepository.GetById(item.Id) is null)
+        if (await _clientRepository.GetByIdAsync(item.Id, cancellationToken) is null)
         {
             throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
         }
 
-        ValidateDto(item);
-        EnsureDocNumIsUnique(item, item.Id);
+        await ValidateDtoAsync(item, cancellationToken);
+        await EnsureDocNumIsUniqueAsync(item, item.Id, cancellationToken);
 
         var entity = _mapper.Map<Client>(item);
-        _clientRepository.Update(entity);
+        await _clientRepository.UpdateAsync(entity, cancellationToken);
     }
 
-    public void Delete(ClientDto item)
+    public async Task DeleteAsync(ClientDto item, CancellationToken cancellationToken = default)
     {
-        var existing = _clientRepository.GetById(item.Id)
+        var existing = await _clientRepository.GetByIdAsync(item.Id, cancellationToken)
             ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
 
-        _clientRepository.Delete(existing);
+        await _clientRepository.DeleteAsync(existing, cancellationToken);
     }
 
-    private void EnsureDocNumIsUnique(ClientDto item, int? excludedClientId = null)
+    private async Task EnsureDocNumIsUniqueAsync(
+        ClientDto item,
+        int? excludedClientId = null,
+        CancellationToken cancellationToken = default)
     {
-        var isDuplicate = _clientRepository.GetAll().Any(other =>
+        var clients = await _clientRepository.GetAllAsync(cancellationToken);
+        var isDuplicate = clients.Any(other =>
             (!excludedClientId.HasValue || other.Id != excludedClientId.Value)
             && string.Equals(other.DocNum, item.DocNum, StringComparison.OrdinalIgnoreCase));
 
@@ -89,9 +93,9 @@ internal sealed class ClientAppService : IClientAppService
         }
     }
 
-    private void ValidateDto(ClientDto item)
+    private async Task ValidateDtoAsync(ClientDto item, CancellationToken cancellationToken)
     {
-        var validationResult = _validator.Validate(item);
+        var validationResult = await _validator.ValidateAsync(item, cancellationToken);
         if (!validationResult.IsValid)
         {
             throw validationResult.ToAppException(

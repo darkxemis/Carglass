@@ -15,63 +15,63 @@ namespace Carglass.TechnicalAssessment.Backend.UnitTests.Clients;
 public class ClientAppServiceTests
 {
     [Fact]
-    public void GetAll_ReturnsSeedClient()
+    public async Task GetAll_ReturnsSeedClient()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
 
-        var client = Assert.Single(service.GetAll());
+        var client = Assert.Single(await service.GetAllAsync());
 
         Assert.Equal(1, client.Id);
         Assert.Equal("11223344E", client.DocNum);
     }
 
     [Fact]
-    public void GetById_ReturnsClient()
+    public async Task GetById_ReturnsClient()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
 
-        var client = service.GetById(1);
+        var client = await service.GetByIdAsync(1);
 
         Assert.Equal(1, client.Id);
         Assert.Equal("eromani@sample.com", client.Email);
     }
 
     [Fact]
-    public void GetById_UnknownId_ThrowsNotFound()
+    public async Task GetById_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
 
-        var exception = Assert.Throws<AppException>(() => service.GetById(999));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.GetByIdAsync(999));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ClientNotFound, exception.Code);
     }
 
     [Fact]
-    public void Create_ValidClient_AddsClient()
+    public async Task Create_ValidClient_AddsClient()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(2);
 
-        service.Create(client);
+        await service.CreateAsync(client);
 
-        var created = service.GetById(2);
+        var created = await service.GetByIdAsync(2);
         Assert.Equal("cliente2@sample.com", created.Email);
-        Assert.Equal(2, service.GetAll().Count());
+        Assert.Equal(2, (await service.GetAllAsync()).Count());
     }
 
     [Fact]
-    public void Create_DuplicateId_ThrowsConflict()
+    public async Task Create_DuplicateId_ThrowsConflict()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(1);
 
-        var exception = Assert.Throws<AppException>(() => service.Create(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(client));
 
         Assert.Equal(ErrorCategory.Conflict, exception.Category);
         Assert.Equal(ErrorCodes.ClientAlreadyExists, exception.Code);
@@ -80,21 +80,21 @@ public class ClientAppServiceTests
     [Theory]
     [InlineData("11223344E")]
     [InlineData("11223344e")]
-    public void Create_DuplicateDocNum_ThrowsConflict(string docNum)
+    public async Task Create_DuplicateDocNum_ThrowsConflict(string docNum)
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(2);
         client.DocNum = docNum;
 
-        var exception = Assert.Throws<AppException>(() => service.Create(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(client));
 
         Assert.Equal(ErrorCategory.Conflict, exception.Category);
         Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, exception.Code);
     }
 
     [Fact]
-    public void Create_InvalidClient_ThrowsValidationWithFieldErrors()
+    public async Task Create_InvalidClient_ThrowsValidationWithFieldErrors()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
@@ -102,7 +102,7 @@ public class ClientAppServiceTests
         client.DocType = default;
         client.Email = "no-es-un-email";
 
-        var exception = Assert.Throws<AppException>(() => service.Create(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(client));
 
         Assert.Equal(ErrorCategory.Validation, exception.Category);
         Assert.Equal(ErrorCodes.ValidationError, exception.Code);
@@ -112,7 +112,7 @@ public class ClientAppServiceTests
     }
 
     [Fact]
-    public void Update_ValidClient_UpdatesClient()
+    public async Task Update_ValidClient_UpdatesClient()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
@@ -120,33 +120,33 @@ public class ClientAppServiceTests
         client.Email = "actualizado@sample.com";
         client.GivenName = "Actualizado";
 
-        service.Update(client);
+        await service.UpdateAsync(client);
 
-        var updated = service.GetById(1);
+        var updated = await service.GetByIdAsync(1);
         Assert.Equal("actualizado@sample.com", updated.Email);
         Assert.Equal("Actualizado", updated.GivenName);
     }
 
     [Fact]
-    public void Update_DocNumUsedByAnotherClient_ThrowsConflict()
+    public async Task Update_DocNumUsedByAnotherClient_ThrowsConflict()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(2);
         client.DocNum = "98765432M";
-        service.Create(client);
+        await service.CreateAsync(client);
 
         client = CreateValidDto(2);
         client.DocNum = "11223344E";
 
-        var exception = Assert.Throws<AppException>(() => service.Update(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(client));
 
         Assert.Equal(ErrorCategory.Conflict, exception.Category);
         Assert.Equal(ErrorCodes.ClientDocNumAlreadyExists, exception.Code);
     }
 
     [Fact]
-    public void Update_KeepingOwnDocNum_Succeeds()
+    public async Task Update_KeepingOwnDocNum_Succeeds()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
@@ -154,33 +154,33 @@ public class ClientAppServiceTests
         client.DocNum = "11223344E";
         client.Email = "actualizado@sample.com";
 
-        service.Update(client);
+        await service.UpdateAsync(client);
 
-        Assert.Equal("actualizado@sample.com", service.GetById(1).Email);
+        Assert.Equal("actualizado@sample.com", (await service.GetByIdAsync(1)).Email);
     }
 
     [Fact]
-    public void Update_UnknownId_ThrowsNotFound()
+    public async Task Update_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(999);
 
-        var exception = Assert.Throws<AppException>(() => service.Update(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(client));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ClientNotFound, exception.Code);
     }
 
     [Fact]
-    public void Update_InvalidClient_ThrowsValidation()
+    public async Task Update_InvalidClient_ThrowsValidation()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
         var client = CreateValidDto(1);
         client.Email = "no-es-un-email";
 
-        var exception = Assert.Throws<AppException>(() => service.Update(client));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(client));
 
         Assert.Equal(ErrorCategory.Validation, exception.Category);
         Assert.Equal(ErrorCodes.ValidationError, exception.Code);
@@ -189,25 +189,25 @@ public class ClientAppServiceTests
     }
 
     [Fact]
-    public void Delete_ExistingClient_RemovesClient()
+    public async Task Delete_ExistingClient_RemovesClient()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
 
-        service.Delete(new ClientDto { Id = 1 });
+        await service.DeleteAsync(new ClientDto { Id = 1 });
 
-        Assert.Empty(service.GetAll());
-        var exception = Assert.Throws<AppException>(() => service.GetById(1));
+        Assert.Empty(await service.GetAllAsync());
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.GetByIdAsync(1));
         Assert.Equal(ErrorCodes.ClientNotFound, exception.Code);
     }
 
     [Fact]
-    public void Delete_UnknownId_ThrowsNotFound()
+    public async Task Delete_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IClientAppService>();
 
-        var exception = Assert.Throws<AppException>(() => service.Delete(new ClientDto { Id = 999 }));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.DeleteAsync(new ClientDto { Id = 999 }));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ClientNotFound, exception.Code);

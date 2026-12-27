@@ -18,33 +18,44 @@ public sealed class InMemoryClientRepository : ICrudRepository<Client>
         _clients = CreateSeedData();
     }
 
-    public IEnumerable<Client> GetAll()
+    public Task<IEnumerable<Client>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             // Devolvemos una copia para no exponer el diccionario mientras se modifica.
-            return _clients.Values.ToList();
+            return Task.FromResult<IEnumerable<Client>>(_clients.Values.ToList());
         }
     }
 
-    public Client? GetById(int id)
+    public Task<Client?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
-            return _clients.TryGetValue(id, out var client) ? client : null;
+            var client = _clients.TryGetValue(id, out var found) ? found : null;
+            return Task.FromResult(client);
         }
     }
 
-    public void Create(Client item)
+    public Task CreateAsync(Client item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             _clients.Add(item.Id, item);
         }
+
+        return Task.CompletedTask;
     }
 
-    public void Update(Client item)
+    public Task UpdateAsync(Client item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             if (_clients.ContainsKey(item.Id))
@@ -52,14 +63,20 @@ public sealed class InMemoryClientRepository : ICrudRepository<Client>
                 _clients[item.Id] = item;
             }
         }
+
+        return Task.CompletedTask;
     }
 
-    public void Delete(Client item)
+    public Task DeleteAsync(Client item, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         lock (_lock)
         {
             _clients.Remove(item.Id);
         }
+
+        return Task.CompletedTask;
     }
 
     private static Dictionary<int, Client> CreateSeedData()

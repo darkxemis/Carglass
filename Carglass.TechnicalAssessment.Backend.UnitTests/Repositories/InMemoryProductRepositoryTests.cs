@@ -7,11 +7,11 @@ namespace Carglass.TechnicalAssessment.Backend.UnitTests.Repositories;
 public class InMemoryProductRepositoryTests
 {
     [Fact]
-    public void GetAll_ReturnsSeedData()
+    public async Task GetAll_ReturnsSeedData()
     {
         var repository = new InMemoryProductRepository();
 
-        var product = Assert.Single(repository.GetAll());
+        var product = Assert.Single(await repository.GetAllAsync());
 
         Assert.Equal(1111111, product.Id);
         Assert.Equal("Cristal ventanilla delantera", product.ProductName);
@@ -19,26 +19,26 @@ public class InMemoryProductRepositoryTests
     }
 
     [Fact]
-    public void GetById_ReturnsMatchingProduct()
+    public async Task GetById_ReturnsMatchingProduct()
     {
         var repository = new InMemoryProductRepository();
 
-        var product = repository.GetById(1111111);
+        var product = await repository.GetByIdAsync(1111111);
 
         Assert.NotNull(product);
         Assert.Equal(1111111, product!.Id);
     }
 
     [Fact]
-    public void GetById_UnknownId_ReturnsNull()
+    public async Task GetById_UnknownId_ReturnsNull()
     {
         var repository = new InMemoryProductRepository();
 
-        Assert.Null(repository.GetById(999));
+        Assert.Null(await repository.GetByIdAsync(999));
     }
 
     [Fact]
-    public void Create_AddsProduct()
+    public async Task Create_AddsProduct()
     {
         var repository = new InMemoryProductRepository();
         var product = new Product
@@ -50,22 +50,22 @@ public class InMemoryProductRepositoryTests
             SoldAt = new DateTime(2020, 5, 1, 10, 0, 0)
         };
 
-        repository.Create(product);
+        await repository.CreateAsync(product);
 
-        Assert.Equal(2, repository.GetAll().Count());
-        Assert.Same(product, repository.GetById(2));
+        Assert.Equal(2, (await repository.GetAllAsync()).Count());
+        Assert.Same(product, await repository.GetByIdAsync(2));
     }
 
     [Fact]
-    public void Create_DuplicateId_ThrowsArgumentException()
+    public async Task Create_DuplicateId_ThrowsArgumentException()
     {
         var repository = new InMemoryProductRepository();
 
-        Assert.Throws<ArgumentException>(() => repository.Create(new Product { Id = 1111111 }));
+        await Assert.ThrowsAsync<ArgumentException>(() => repository.CreateAsync(new Product { Id = 1111111 }));
     }
 
     [Fact]
-    public void Update_ReplacesExistingProductWithoutDuplicatingId()
+    public async Task Update_ReplacesExistingProductWithoutDuplicatingId()
     {
         var repository = new InMemoryProductRepository();
         var updated = new Product
@@ -77,54 +77,54 @@ public class InMemoryProductRepositoryTests
             SoldAt = new DateTime(2021, 3, 15, 9, 30, 0)
         };
 
-        repository.Update(updated);
+        await repository.UpdateAsync(updated);
 
-        var products = repository.GetAll().ToList();
+        var products = (await repository.GetAllAsync()).ToList();
         var product = Assert.Single(products);
         Assert.Single(products, x => x.Id == 1111111);
         Assert.Same(updated, product);
-        Assert.Equal("Luna trasera", repository.GetById(1111111)!.ProductName);
+        Assert.Equal("Luna trasera", (await repository.GetByIdAsync(1111111))!.ProductName);
     }
 
     [Fact]
-    public void Update_UnknownProduct_DoesNothing()
+    public async Task Update_UnknownProduct_DoesNothing()
     {
         var repository = new InMemoryProductRepository();
 
-        repository.Update(new Product { Id = 999 });
+        await repository.UpdateAsync(new Product { Id = 999 });
 
-        Assert.Equal(1111111, Assert.Single(repository.GetAll()).Id);
+        Assert.Equal(1111111, Assert.Single(await repository.GetAllAsync()).Id);
     }
 
     [Fact]
-    public void Delete_RemovesProductById()
+    public async Task Delete_RemovesProductById()
     {
         var repository = new InMemoryProductRepository();
 
-        repository.Delete(new Product { Id = 1111111 });
+        await repository.DeleteAsync(new Product { Id = 1111111 });
 
-        Assert.Empty(repository.GetAll());
-        Assert.Null(repository.GetById(1111111));
+        Assert.Empty(await repository.GetAllAsync());
+        Assert.Null(await repository.GetByIdAsync(1111111));
     }
 
     [Fact]
-    public void Delete_UnknownProduct_DoesNothing()
+    public async Task Delete_UnknownProduct_DoesNothing()
     {
         var repository = new InMemoryProductRepository();
 
-        repository.Delete(new Product { Id = 999 });
+        await repository.DeleteAsync(new Product { Id = 999 });
 
-        Assert.Equal(1111111, Assert.Single(repository.GetAll()).Id);
+        Assert.Equal(1111111, Assert.Single(await repository.GetAllAsync()).Id);
     }
 
     [Fact]
-    public void GetAll_ReturnsCopy_SoModifyingResultDoesNotAffectRepository()
+    public async Task GetAll_ReturnsCopy_SoModifyingResultDoesNotAffectRepository()
     {
         var repository = new InMemoryProductRepository();
-        var products = repository.GetAll().ToList();
+        var products = (await repository.GetAllAsync()).ToList();
 
         products.Clear();
 
-        Assert.Single(repository.GetAll());
+        Assert.Single(await repository.GetAllAsync());
     }
 }

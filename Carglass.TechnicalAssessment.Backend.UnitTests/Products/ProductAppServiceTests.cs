@@ -15,24 +15,24 @@ namespace Carglass.TechnicalAssessment.Backend.UnitTests.Products;
 public class ProductAppServiceTests
 {
     [Fact]
-    public void GetAll_ReturnsSeedProduct()
+    public async Task GetAll_ReturnsSeedProduct()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
 
-        var product = Assert.Single(service.GetAll());
+        var product = Assert.Single(await service.GetAllAsync());
 
         Assert.Equal(1111111, product.Id);
         Assert.Equal("Cristal ventanilla delantera", product.ProductName);
     }
 
     [Fact]
-    public void GetById_ReturnsProduct()
+    public async Task GetById_ReturnsProduct()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
 
-        var product = service.GetById(1111111);
+        var product = await service.GetByIdAsync(1111111);
 
         Assert.Equal(1111111, product.Id);
         Assert.Equal(25, product.ProductType);
@@ -40,53 +40,53 @@ public class ProductAppServiceTests
     }
 
     [Fact]
-    public void GetById_UnknownId_ThrowsNotFound()
+    public async Task GetById_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
 
-        var exception = Assert.Throws<AppException>(() => service.GetById(999));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.GetByIdAsync(999));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ProductNotFound, exception.Code);
     }
 
     [Fact]
-    public void Create_ValidProduct_AddsProduct()
+    public async Task Create_ValidProduct_AddsProduct()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
         var product = CreateValidDto(2);
 
-        service.Create(product);
+        await service.CreateAsync(product);
 
-        var created = service.GetById(2);
+        var created = await service.GetByIdAsync(2);
         Assert.Equal("Parabrisas", created.ProductName);
-        Assert.Equal(2, service.GetAll().Count());
+        Assert.Equal(2, (await service.GetAllAsync()).Count());
     }
 
     [Fact]
-    public void Create_DuplicateId_ThrowsConflict()
+    public async Task Create_DuplicateId_ThrowsConflict()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
         var product = CreateValidDto(1111111);
 
-        var exception = Assert.Throws<AppException>(() => service.Create(product));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(product));
 
         Assert.Equal(ErrorCategory.Conflict, exception.Category);
         Assert.Equal(ErrorCodes.ProductAlreadyExists, exception.Code);
     }
 
     [Fact]
-    public void Create_InvalidProduct_ThrowsValidationWithFieldErrors()
+    public async Task Create_InvalidProduct_ThrowsValidationWithFieldErrors()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
         var product = CreateValidDto(2);
         product.ProductName = string.Empty;
 
-        var exception = Assert.Throws<AppException>(() => service.Create(product));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(product));
 
         Assert.Equal(ErrorCategory.Validation, exception.Category);
         Assert.Equal(ErrorCodes.ValidationError, exception.Code);
@@ -95,7 +95,7 @@ public class ProductAppServiceTests
     }
 
     [Fact]
-    public void Update_ValidProduct_UpdatesProduct()
+    public async Task Update_ValidProduct_UpdatesProduct()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
@@ -103,35 +103,35 @@ public class ProductAppServiceTests
         product.ProductName = "Luna trasera";
         product.ProductType = 30;
 
-        service.Update(product);
+        await service.UpdateAsync(product);
 
-        var updated = service.GetById(1111111);
+        var updated = await service.GetByIdAsync(1111111);
         Assert.Equal("Luna trasera", updated.ProductName);
         Assert.Equal(30, updated.ProductType);
     }
 
     [Fact]
-    public void Update_UnknownId_ThrowsNotFound()
+    public async Task Update_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
         var product = CreateValidDto(999);
 
-        var exception = Assert.Throws<AppException>(() => service.Update(product));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(product));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ProductNotFound, exception.Code);
     }
 
     [Fact]
-    public void Update_InvalidProduct_ThrowsValidation()
+    public async Task Update_InvalidProduct_ThrowsValidation()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
         var product = CreateValidDto(1111111);
         product.ProductName = string.Empty;
 
-        var exception = Assert.Throws<AppException>(() => service.Update(product));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.UpdateAsync(product));
 
         Assert.Equal(ErrorCategory.Validation, exception.Category);
         Assert.Equal(ErrorCodes.ValidationError, exception.Code);
@@ -140,25 +140,25 @@ public class ProductAppServiceTests
     }
 
     [Fact]
-    public void Delete_ExistingProduct_RemovesProduct()
+    public async Task Delete_ExistingProduct_RemovesProduct()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
 
-        service.Delete(new ProductDto { Id = 1111111 });
+        await service.DeleteAsync(new ProductDto { Id = 1111111 });
 
-        Assert.Empty(service.GetAll());
-        var exception = Assert.Throws<AppException>(() => service.GetById(1111111));
+        Assert.Empty(await service.GetAllAsync());
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.GetByIdAsync(1111111));
         Assert.Equal(ErrorCodes.ProductNotFound, exception.Code);
     }
 
     [Fact]
-    public void Delete_UnknownId_ThrowsNotFound()
+    public async Task Delete_UnknownId_ThrowsNotFound()
     {
         using var container = CreateContainer();
         var service = container.Resolve<IProductAppService>();
 
-        var exception = Assert.Throws<AppException>(() => service.Delete(new ProductDto { Id = 999 }));
+        var exception = await Assert.ThrowsAsync<AppException>(() => service.DeleteAsync(new ProductDto { Id = 999 }));
 
         Assert.Equal(ErrorCategory.NotFound, exception.Category);
         Assert.Equal(ErrorCodes.ProductNotFound, exception.Code);
