@@ -1,70 +1,105 @@
 ﻿using AutoMapper;
-using Carglass.TechnicalAssessment.Backend.DL.Repositories;
+using Carglass.TechnicalAssessment.Backend.BL.Enums;
+using Carglass.TechnicalAssessment.Backend.BL.Exceptions;
+using Carglass.TechnicalAssessment.Backend.BL.Repositories;
 using Carglass.TechnicalAssessment.Backend.Dtos;
 using Carglass.TechnicalAssessment.Backend.Entities;
 using FluentValidation;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
-internal class ClientAppService : IClientAppService
+internal sealed class ClientAppService : IClientAppService
 {
-    private readonly ClientIMRepository theData;
-    private readonly IMapper magicalClassChanger;
-    private readonly IValidator<ClientDto> allIsCorrectHere;
+    private readonly ICrudRepository<Client> _clientRepository;
+    private readonly IMapper _mapper;
+    private readonly IValidator<ClientDto> _validator;
 
-    // TODO Implement
-    public ClientAppService()
-    { }
-
-    public IEnumerable<ClientDto> GetAll()
+    public ClientAppService(
+        ICrudRepository<Client> clientRepository,
+        IMapper mapper,
+        IValidator<ClientDto> validator)
     {
-        var moneySpenders = theData.GetAll();
-        return magicalClassChanger.Map<IEnumerable<ClientDto>>(moneySpenders);
+        _clientRepository = clientRepository;
+        _mapper = mapper;
+        _validator = validator;
     }
 
-    public ClientDto GetById(params object[] keyValues)
+    public async Task<IEnumerable<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var theOne = theData.GetById(keyValues);
-        return magicalClassChanger.Map<ClientDto>(theOne);
+        var clients = await _clientRepository.GetAllAsync(cancellationToken);
+        return _mapper.Map<IEnumerable<ClientDto>>(clients);
     }
 
-    public void Create(ClientDto newMoney)
+    public async Task<ClientDto> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        if (null != theData.GetById(newMoney.Id))
+        var client = await _clientRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
+
+        return _mapper.Map<ClientDto>(client);
+    }
+
+    public async Task CreateAsync(ClientDto item, CancellationToken cancellationToken = default)
+    {
+        if (await _clientRepository.GetByIdAsync(item.Id, cancellationToken) is not null)
         {
-            throw new Exception("Ya existe un cliente con este Id");
+            throw new AppException(ErrorCategory.Conflict, ErrorCodes.ClientAlreadyExists, "Ya existe un cliente con este Id");
         }
 
-        // TODO Implement
-        throw new NotImplementedException();
+        await ValidateDtoAsync(item, cancellationToken);
+        await EnsureDocNumIsUniqueAsync(item, cancellationToken: cancellationToken);
+
+        var entity = _mapper.Map<Client>(item);
+        await _clientRepository.CreateAsync(entity, cancellationToken);
     }
 
-    public void Update(ClientDto aBitOfMakeup)
+    public async Task UpdateAsync(ClientDto item, CancellationToken cancellationToken = default)
     {
-        if (null == theData.GetById(aBitOfMakeup.Id))
+        if (await _clientRepository.GetByIdAsync(item.Id, cancellationToken) is null)
         {
-            throw new Exception("No existe ningún cliente con este Id");
+            throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
         }
 
-        ValidateDto(aBitOfMakeup);
+        await ValidateDtoAsync(item, cancellationToken);
+        await EnsureDocNumIsUniqueAsync(item, item.Id, cancellationToken);
 
-        var entity = magicalClassChanger.Map<Client>(aBitOfMakeup);
-        theData.Update(entity);
+        var entity = _mapper.Map<Client>(item);
+        await _clientRepository.UpdateAsync(entity, cancellationToken);
     }
 
-    public void Delete(ClientDto byebyee)
+    public async Task DeleteAsync(ClientDto item, CancellationToken cancellationToken = default)
     {
-        // TODO Implement
-        throw new NotImplementedException();
+        var existing = await _clientRepository.GetByIdAsync(item.Id, cancellationToken)
+            ?? throw new AppException(ErrorCategory.NotFound, ErrorCodes.ClientNotFound, "No existe ningún cliente con este Id");
+
+        await _clientRepository.DeleteAsync(existing, cancellationToken);
     }
 
-    private void ValidateDto(ClientDto item)
+    private async Task EnsureDocNumIsUniqueAsync(
+        ClientDto item,
+        int? excludedClientId = null,
+        CancellationToken cancellationToken = default)
     {
-        var validationResult = allIsCorrectHere.Validate(item);
-        if (validationResult.Errors.Any())
+        var clients = await _clientRepository.GetAllAsync(cancellationToken);
+        var isDuplicate = clients.Any(other =>
+            (!excludedClientId.HasValue || other.Id != excludedClientId.Value)
+            && string.Equals(other.DocNum, item.DocNum, StringComparison.OrdinalIgnoreCase));
+
+        if (isDuplicate)
         {
-            string toShowErrors = string.Join("; ", validationResult.Errors.Select(s => s.ErrorMessage));
-            throw new Exception($"El cliente especificado no cumple los requisitos de validación. Errores: '{toShowErrors}'");
+            throw new AppException(
+                ErrorCategory.Conflict,
+                ErrorCodes.ClientDocNumAlreadyExists,
+                "Ya existe un cliente con este número de documento");
+        }
+    }
+
+    private async Task ValidateDtoAsync(ClientDto item, CancellationToken cancellationToken)
+    {
+        var validationResult = await _validator.ValidateAsync(item, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            throw validationResult.ToAppException(
+                "El cliente especificado no cumple los requisitos de validación.");
         }
     }
 }

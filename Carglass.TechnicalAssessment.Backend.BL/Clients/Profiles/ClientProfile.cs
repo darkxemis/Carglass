@@ -2,11 +2,11 @@
 using Carglass.TechnicalAssessment.Backend.Dtos;
 using Carglass.TechnicalAssessment.Backend.Entities;
 
-namespace Carglass.TechnicalAssessment.Backend.BL.Clients.Converter;
+namespace Carglass.TechnicalAssessment.Backend.BL.Clients.Profiles;
 
-public class ClientProfileConverter : Profile
+public sealed class ClientProfile : Profile
 {
-    public ClientProfileConverter()
+    public ClientProfile()
     {
         // Entity to Dto
         CreateMap<Client, ClientDto>();

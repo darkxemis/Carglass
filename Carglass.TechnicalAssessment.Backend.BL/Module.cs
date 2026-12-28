@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace Carglass.TechnicalAssessment.Backend.BL;
 
-public class Module : Autofac.Module
+public sealed class Module : Autofac.Module
 {
     protected override void Load(ContainerBuilder builder)
     {

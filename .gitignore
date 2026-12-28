@@ -20,6 +20,7 @@ publish/
 *.exe
 *.cache
 *.log
+logs/
 *.nupkg
 *.snupkg
 project.lock.json
